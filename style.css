@@ -608,3 +608,107 @@ button, input, select, textarea { font-family: inherit; }
   white-space: nowrap;
 }
 .auto-line { color: #4f6b48; }
+
+/* ---------- طلبات البيت ---------- */
+.shop-bar {
+  padding: 13px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(160deg, #fffdfa, #f8eee2);
+  margin: 4px 0 18px;
+}
+.shop-bar-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.shop-count { font-size: 13px; color: var(--ink); }
+.shop-confirm { display: inline-flex; align-items: center; gap: 4px; }
+.shop-reset {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--accent);
+  padding: 8px 14px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.shop-reset:active { background: var(--soft); }
+.shop-reset.is-confirm { background: #fff5f2; border-color: #efd6cd; color: #a4492f; }
+.shop-cancel { border: 0; background: none; color: var(--ink-3); font-size: 12px; padding: 8px 6px; cursor: pointer; }
+.shop-progress { margin-top: 11px; height: 8px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.shop-progress span { display: block; height: 100%; border-radius: 999px; background: var(--sage); transition: width .25s ease; }
+
+.shop-group { margin: 0 0 20px; }
+.shop-group-title {
+  margin: 0 2px 9px;
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--accent-deep);
+}
+.shop-items { display: flex; flex-direction: column; gap: 7px; }
+.shop-item {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  overflow: hidden;
+}
+.shop-tap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 52px;
+  padding: 12px 13px;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+.shop-tap:active { background: var(--soft); }
+.shop-box {
+  flex: none;
+  width: 25px;
+  height: 25px;
+  border: 1.8px solid #d9c3ad;
+  border-radius: 7px;
+  background: #fffdfa;
+  color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.shop-box svg { width: 15px; height: 15px; display: block; }
+.shop-name { font-size: 15px; line-height: 1.5; color: var(--ink); }
+.shop-item.is-on { background: #f4f7f2; border-color: #cdd9c9; }
+.shop-item.is-on .shop-tap:active { background: #e9efe4; }
+.shop-item.is-on .shop-box { background: var(--sage); border-color: var(--sage); color: #fff; }
+.shop-item.is-on .shop-name { color: #9aa694; }
+.shop-x {
+  flex: none;
+  border: 0;
+  border-inline-start: 1px solid var(--line);
+  background: none;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  padding: 0 11px;
+  cursor: pointer;
+}
+.shop-x:active { background: var(--soft); }
+
+.shop-add { display: flex; gap: 8px; margin: 22px 0 0; }
+.shop-input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 16px;
+}
+.shop-input:focus { outline: 2px solid #dcc7b0; outline-offset: -1px; }
+.shop-input::placeholder { color: var(--ink-3); }
+.shop-add-btn { flex: none; padding: 12px 20px; }
+.shop-note { margin: 14px 4px 0; font-size: 11.5px; line-height: 1.8; color: var(--ink-3); text-align: center; }

@@ -332,7 +332,8 @@
     debtBase: 0,
     payId: null,
     commitEvery: 1,
-    clean5: 0
+    clean5: 0,
+    shopConfirm: false
   };
   var stored = load();
   var db = stored.expenses;
@@ -532,6 +533,7 @@
 
   function setTab(tab) {
     state.tab = tab;
+    if (tab !== 'shop') state.shopConfirm = false;
     Array.prototype.forEach.call(tabbar.querySelectorAll('.tab'), function (b) {
       b.classList.toggle('is-on', b.getAttribute('data-tab') === tab);
     });
@@ -1342,6 +1344,143 @@
     root.innerHTML = '<div class="screen">' + html + '</div>';
   }
 
+  /* ================= طلبات البيت ================= */
+  var SHOP_KEY = 'masareefi.shop.v1';
+  var SHOP_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.6l4.2 4.2L19 7.2"/></svg>';
+  var SHOP_GROUPS = [
+    { id: 'protein', name: 'البروتين', items: ['لحم قطع', 'لحم مفروم', 'أوراك', 'بانية', 'صدور', 'أجنحة', 'كبدة', 'ستربس'] },
+    { id: 'dairy', name: 'أجبان وألبان', items: ['علبة جبن اتنين ونص كيلو', 'جبن رومي', 'جبن فلامنك', 'جبن بالفلفل', 'جبن نستو', 'تونة علب', 'شاي', 'قهوة', 'ينسون', 'مشروبات', 'لبن', 'زبادي', 'بيض'] },
+    { id: 'pantry', name: 'خزين البيت', items: ['مكرونة منوعة', 'شعرية', 'أرز', 'أرز بسمتي', 'فاصوليا', 'لوبيا', 'عدس أصفر وبجبة', 'فول', 'توابل محشي وكبسة وبشاميل', 'فلفل أسود وكمون', 'بصل وتوم بودر', 'بابريكا وشطة', 'كزبرة وملح', 'حبهان وقرفة وورق لاورا', 'ملح ليمون وكربوناتو', 'سمسم وسوداني', 'طحينة بيضاء وحمراء', 'خل'] },
+    { id: 'produce', name: 'خضار وفاكهة', items: ['بصل وتوم', 'بطاطس', 'طماطم', 'خضار الموسم', 'محشي الموسم', 'فلفل وخيار', 'فاكهة الموسم', 'مخلل (حاجة للتخليل)'] },
+    { id: 'sweets', name: 'الحلويات', items: ['كنافة', 'قطايف', 'جلاش', 'جوز هند', 'زبيب', 'مكسرات للحلويات', 'فانيليا', 'بيكنج بودر', 'نشا', 'كاكاو', 'شوكولاتة', 'كريمة خفق', 'سمنة للحلويات'] },
+    { id: 'cleaning', name: 'منظفات وأدوات', items: ['مسحوق غسيل وداوني', 'كلور وكلور ألوان', 'معجون أبيض وديتول', 'صابون مواعين', 'فلاش وفينيك', 'شامبو وشاور', 'معجون أسنان', 'فوط صحية', 'مناديل ورق', 'أكياس زبالة', 'أكياس تلاجة'] },
+    { id: 'bills', name: 'أساسيات', items: ['جمعيات', 'ديون', 'كهرباء', 'مياه', 'غاز', 'إنترنت', 'تليفون أرضي', 'شحن موبايل'] }
+  ];
+  var shop = loadShop();
+
+  function loadShop() {
+    var out = { on: {}, extra: [], reset: 0 };
+    try {
+      var raw = localStorage.getItem(SHOP_KEY);
+      if (!raw) return out;
+      var o = JSON.parse(raw);
+      if (o && typeof o === 'object') {
+        if (o.on && typeof o.on === 'object') out.on = o.on;
+        if (Array.isArray(o.extra)) out.extra = o.extra.filter(function (s) { return typeof s === 'string' && s; });
+        if (o.reset) out.reset = Number(o.reset) || 0;
+      }
+    } catch (err) {}
+    return out;
+  }
+
+  function saveShop() {
+    try { localStorage.setItem(SHOP_KEY, JSON.stringify(shop)); }
+    catch (err) { toast('مش قادرة أحفظ القايمة على التليفون.'); }
+  }
+
+  function shopKey(groupId, name) { return groupId + ':' + name; }
+  function shopIsOn(k) { return !!shop.on[k]; }
+
+  function shopGroupsAll() {
+    var gs = SHOP_GROUPS.map(function (g) { return { id: g.id, name: g.name, items: g.items.slice(), extra: false }; });
+    if (shop.extra.length) gs.push({ id: 'extra', name: 'زياداتي', items: shop.extra.slice(), extra: true });
+    return gs;
+  }
+
+  function shopStats() {
+    var total = 0, done = 0;
+    shopGroupsAll().forEach(function (g) {
+      g.items.forEach(function (n) { total++; if (shopIsOn(shopKey(g.id, n))) done++; });
+    });
+    return { total: total, done: done };
+  }
+
+  function renderShop() {
+    var stats = shopStats();
+    var pct = stats.total ? Math.round((stats.done / stats.total) * 100) : 0;
+    var html = '<div class="hero-title">طلبات البيت</div>' +
+      '<p class="hero-desc">قايمة مشتريات البيت. دوسي على المربع جنب أي بند جبتيه، وهيتشطب ويتحفظ على تليفونك.</p>';
+
+    html += '<div class="shop-bar">' +
+      '<div class="shop-bar-top">' +
+        '<span class="shop-count" id="shopcount">' + (stats.done ? 'خلصتي ' + stats.done + ' من ' + stats.total : 'مفيش حاجة متعلّمة لسه') + '</span>' +
+        (state.shopConfirm
+          ? '<span class="shop-confirm">' +
+              '<button class="shop-reset is-confirm" type="button" data-act="shop-reset">متأكدة؟ دوسي تاني</button>' +
+              '<button class="shop-cancel" type="button" data-act="shop-reset-cancel">بلاش</button>' +
+            '</span>'
+          : '<button class="shop-reset" type="button" data-act="shop-reset">ابدأ قايمة جديدة</button>') +
+      '</div>' +
+      '<div class="shop-progress"><span id="shopfill" style="width:' + pct + '%"></span></div>' +
+    '</div>';
+
+    shopGroupsAll().forEach(function (g) {
+      html += '<section class="shop-group">' +
+        '<h2 class="shop-group-title">' + esc(g.name) + '</h2>' +
+        '<div class="shop-items">';
+      g.items.forEach(function (name) {
+        var k = shopKey(g.id, name);
+        var on = shopIsOn(k);
+        html += '<div class="shop-item' + (on ? ' is-on' : '') + '">' +
+          '<button class="shop-tap" type="button" data-act="shop-toggle" data-id="' + esc(k) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+            '<span class="shop-box" aria-hidden="true">' + SHOP_CHECK + '</span>' +
+            '<span class="shop-name">' + esc(name) + '</span>' +
+          '</button>' +
+          (g.extra ? '<button class="shop-x" type="button" data-act="shop-del" data-id="' + esc(name) + '" aria-label="امسحي ' + esc(name) + '">امسحي</button>' : '') +
+        '</div>';
+      });
+      html += '</div></section>';
+    });
+
+    html += '<div class="shop-add">' +
+      '<input id="shopnew" class="shop-input" type="text" placeholder="اكتبي بند جديد…" autocomplete="off" enterkeyhint="done">' +
+      '<button class="btn shop-add-btn" type="button" data-act="shop-add">أضيفي</button>' +
+    '</div>' +
+    '<p class="shop-note">مفيش مبالغ ولا أسعار في القايمة. العلامات محفوظة على تليفونك لوحدها.</p>';
+
+    root.innerHTML = '<div class="screen">' + html + '</div>';
+  }
+
+  function paintShopStats() {
+    var s = shopStats();
+    var c = document.getElementById('shopcount');
+    if (c) c.textContent = s.done ? 'خلصتي ' + s.done + ' من ' + s.total : 'مفيش حاجة متعلّمة لسه';
+    var bar = document.getElementById('shopfill');
+    if (bar) bar.style.width = (s.total ? Math.round((s.done / s.total) * 100) : 0) + '%';
+  }
+
+  function toggleShopItem(el) {
+    var k = el.getAttribute('data-id');
+    var on = !shopIsOn(k);
+    if (on) shop.on[k] = Date.now(); else delete shop.on[k];
+    saveShop();
+    var row = el.closest ? el.closest('.shop-item') : null;
+    if (row) row.classList.toggle('is-on', on);
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    paintShopStats();
+  }
+
+  function addShopExtra() {
+    var inp = document.getElementById('shopnew');
+    var v = inp ? String(inp.value || '').replace(/\s+/g, ' ').trim() : '';
+    if (!v) { toast('اكتبي اسم البند الأول'); if (inp) inp.focus(); return; }
+    if (shop.extra.some(function (s) { return s === v; })) { toast('البند ده موجود في القايمة'); return; }
+    shop.extra.push(v);
+    saveShop();
+    renderShop();
+    var again = document.getElementById('shopnew');
+    if (again) again.focus();
+    toast('اتضاف: ' + v);
+  }
+
+  function removeShopExtra(name) {
+    delete shop.on[shopKey('extra', name)];
+    shop.extra = shop.extra.filter(function (s) { return s !== name; });
+    saveShop();
+    renderShop();
+    toast('اتشال');
+  }
+
   /* ================= شيت التعديل ================= */
   function openSheet(id) {
     var e = null;
@@ -1861,6 +2000,7 @@
   function rerender(safe) {
     if (safe && state.tab === 'add') return;
     if (state.tab === 'add') renderAdd();
+    else if (state.tab === 'shop') renderShop();
     else if (state.tab === 'history') renderLog();
     else renderHome();
   }
@@ -2027,6 +2167,22 @@
         var rf = document.getElementById('restorefile');
         if (rf) rf.click();
         break;
+      case 'shop-toggle': toggleShopItem(el); break;
+      case 'shop-reset':
+        if (!state.shopConfirm) { state.shopConfirm = true; renderShop(); }
+        else {
+          shop.on = {};
+          shop.reset = Date.now();
+          saveShop();
+          state.shopConfirm = false;
+          renderShop();
+          root.scrollTop = 0;
+          toast('قايمة جديدة، بالتوفيق');
+        }
+        break;
+      case 'shop-reset-cancel': state.shopConfirm = false; renderShop(); break;
+      case 'shop-del': removeShopExtra(el.getAttribute('data-id')); break;
+      case 'shop-add': addShopExtra(); break;
     }
   }
 
@@ -2049,6 +2205,13 @@
     if (ev.target && ev.target.id === 'date') {
       var hint = document.getElementById('datehint');
       if (hint && /^\d{4}-\d{2}-\d{2}$/.test(ev.target.value)) hint.textContent = dayLabel(ev.target.value);
+    }
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && ev.target && ev.target.id === 'shopnew') {
+      ev.preventDefault();
+      addShopExtra();
     }
   });
 
