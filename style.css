@@ -712,3 +712,37 @@ button, input, select, textarea { font-family: inherit; }
 .shop-input::placeholder { color: var(--ink-3); }
 .shop-add-btn { flex: none; padding: 12px 20px; }
 .shop-note { margin: 14px 4px 0; font-size: 11.5px; line-height: 1.8; color: var(--ink-3); text-align: center; }
+
+/* سعر اختياري جنب كل بند */
+.shop-price { flex: none; display: flex; align-items: center; gap: 3px; padding-inline-end: 10px; }
+.shop-price-input {
+  width: 70px;
+  min-height: 42px;
+  padding: 8px 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fffdfa;
+  color: var(--ink);
+  font-size: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.shop-price-input::placeholder { color: #c3b4a4; font-size: 12px; }
+.shop-price-input:focus { outline: 2px solid #dcc7b0; outline-offset: -1px; }
+.shop-cur { font-size: 10px; color: var(--ink-3); line-height: 1; }
+.shop-item.is-on .shop-price-input { border-color: #cdd9c9; background: #fbfdfa; }
+
+/* إجمالي اللي اتعلّم */
+.shop-total {
+  margin: 6px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(160deg, #fffdfa, #f8eee2);
+}
+.shop-total-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.shop-total-label { font-size: 13px; color: var(--ink-2); }
+.shop-total-val { font-family: var(--display); font-size: 24px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.shop-total-val .cur { font-family: var(--text); font-size: 12px; color: var(--ink-2); margin-inline-start: 4px; }
+.shop-total-empty { margin: 0; font-size: 12.5px; color: var(--ink-3); text-align: center; line-height: 1.7; }
+.shop-total-hint { margin: 7px 0 0; font-size: 11.5px; line-height: 1.7; color: var(--ink-3); }

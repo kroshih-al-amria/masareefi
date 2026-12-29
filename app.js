@@ -1359,13 +1359,14 @@
   var shop = loadShop();
 
   function loadShop() {
-    var out = { on: {}, extra: [], reset: 0 };
+    var out = { on: {}, extra: [], price: {}, reset: 0 };
     try {
       var raw = localStorage.getItem(SHOP_KEY);
       if (!raw) return out;
       var o = JSON.parse(raw);
       if (o && typeof o === 'object') {
         if (o.on && typeof o.on === 'object') out.on = o.on;
+        if (o.price && typeof o.price === 'object') out.price = o.price;
         if (Array.isArray(o.extra)) out.extra = o.extra.filter(function (s) { return typeof s === 'string' && s; });
         if (o.reset) out.reset = Number(o.reset) || 0;
       }
@@ -1395,6 +1396,38 @@
     return { total: total, done: done };
   }
 
+  function shopPriceOf(k) { return Number(shop.price[k]) || 0; }
+
+  function shopTotals() {
+    var total = 0, priced = 0, pricedUnticked = 0;
+    shopGroupsAll().forEach(function (g) {
+      g.items.forEach(function (n) {
+        var k = shopKey(g.id, n);
+        var p = shopPriceOf(k);
+        if (p > 0) {
+          priced++;
+          if (shopIsOn(k)) total += p; else pricedUnticked++;
+        }
+      });
+    });
+    return { total: total, priced: priced, pricedUnticked: pricedUnticked };
+  }
+
+  function shopTotalHtml() {
+    var t = shopTotals();
+    if (!t.priced) return '<p class="shop-total-empty">مفيش أسعار لسه. لو حبيتي اكتبي سعر جنب أي بند.</p>';
+    return '<div class="shop-total-row">' +
+        '<span class="shop-total-label">إجمالي اللي علّمتيّه</span>' +
+        '<span class="shop-total-val">' + fmt(t.total) + '<span class="cur">ج.م</span></span>' +
+      '</div>' +
+      (t.pricedUnticked ? '<p class="shop-total-hint">فيه ' + t.pricedUnticked + ' بند بسعر لسه من غير علامة، مش داخل في الإجمالي.</p>' : '');
+  }
+
+  function paintShopTotals() {
+    var box = document.getElementById('shoptotals');
+    if (box) box.innerHTML = shopTotalHtml();
+  }
+
   function renderShop() {
     var stats = shopStats();
     var pct = stats.total ? Math.round((stats.done / stats.total) * 100) : 0;
@@ -1421,22 +1454,29 @@
       g.items.forEach(function (name) {
         var k = shopKey(g.id, name);
         var on = shopIsOn(k);
+        var p = shopPriceOf(k);
         html += '<div class="shop-item' + (on ? ' is-on' : '') + '">' +
           '<button class="shop-tap" type="button" data-act="shop-toggle" data-id="' + esc(k) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
             '<span class="shop-box" aria-hidden="true">' + SHOP_CHECK + '</span>' +
             '<span class="shop-name">' + esc(name) + '</span>' +
           '</button>' +
+          '<span class="shop-price">' +
+            '<input class="shop-price-input" type="text" inputmode="decimal" autocomplete="off" data-key="' + esc(k) + '" value="' + (p ? esc(String(p)) : '') + '" placeholder="سعر" aria-label="سعر ' + esc(name) + '">' +
+            '<span class="shop-cur" aria-hidden="true">ج.م</span>' +
+          '</span>' +
           (g.extra ? '<button class="shop-x" type="button" data-act="shop-del" data-id="' + esc(name) + '" aria-label="امسحي ' + esc(name) + '">امسحي</button>' : '') +
         '</div>';
       });
       html += '</div></section>';
     });
 
+    html += '<div class="shop-total" id="shoptotals">' + shopTotalHtml() + '</div>';
+
     html += '<div class="shop-add">' +
       '<input id="shopnew" class="shop-input" type="text" placeholder="اكتبي بند جديد…" autocomplete="off" enterkeyhint="done">' +
       '<button class="btn shop-add-btn" type="button" data-act="shop-add">أضيفي</button>' +
     '</div>' +
-    '<p class="shop-note">مفيش مبالغ ولا أسعار في القايمة. العلامات محفوظة على تليفونك لوحدها.</p>';
+    '<p class="shop-note">العلامات والأسعار محفوظة على تليفونك لوحدها.</p>';
 
     root.innerHTML = '<div class="screen">' + html + '</div>';
   }
@@ -1458,6 +1498,7 @@
     if (row) row.classList.toggle('is-on', on);
     el.setAttribute('aria-pressed', on ? 'true' : 'false');
     paintShopStats();
+    paintShopTotals();
   }
 
   function addShopExtra() {
@@ -2172,6 +2213,7 @@
         if (!state.shopConfirm) { state.shopConfirm = true; renderShop(); }
         else {
           shop.on = {};
+          shop.price = {};
           shop.reset = Date.now();
           saveShop();
           state.shopConfirm = false;
@@ -2198,7 +2240,40 @@
     if (el) handleAction(el.getAttribute('data-act'), el);
   });
 
+  document.addEventListener('input', function (ev) {
+    var t = ev.target;
+    if (!t || !t.classList || !t.classList.contains('shop-price-input')) return;
+    var k = t.getAttribute('data-key');
+    var v = numFromInput(t.value);
+    if (v > 0) shop.price[k] = Math.round(v * 100) / 100; else delete shop.price[k];
+    saveShop();
+    paintShopTotals();
+  });
+
+  document.addEventListener('focusin', function (ev) {
+    var t = ev.target;
+    if (t && t.classList && t.classList.contains('shop-price-input') && t.value) {
+      setTimeout(function () { try { t.select(); } catch (err) {} }, 0);
+    }
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && ev.target && ev.target.classList && ev.target.classList.contains('shop-price-input')) {
+      ev.preventDefault();
+      ev.target.blur();
+    }
+  });
+
   document.addEventListener('change', function (ev) {
+    if (ev.target && ev.target.classList && ev.target.classList.contains('shop-price-input')) {
+      var pk = ev.target.getAttribute('data-key');
+      var pv = numFromInput(ev.target.value);
+      ev.target.value = pv > 0 ? String(Math.round(pv * 100) / 100) : '';
+      if (pv > 0) shop.price[pk] = Math.round(pv * 100) / 100; else delete shop.price[pk];
+      saveShop();
+      paintShopTotals();
+      return;
+    }
     if (ev.target && ev.target.id === 'restorefile' && ev.target.files && ev.target.files[0]) {
       restoreFromFile(ev.target.files[0]);
     }
