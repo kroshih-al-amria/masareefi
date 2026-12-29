@@ -740,9 +740,11 @@ button, input, select, textarea { font-family: inherit; }
   border-radius: 18px;
   background: linear-gradient(160deg, #fffdfa, #f8eee2);
 }
-.shop-total-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.shop-total-label { font-size: 13px; color: var(--ink-2); }
-.shop-total-val { font-family: var(--display); font-size: 24px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.shop-total-val .cur { font-family: var(--text); font-size: 12px; color: var(--ink-2); margin-inline-start: 4px; }
-.shop-total-empty { margin: 0; font-size: 12.5px; color: var(--ink-3); text-align: center; line-height: 1.7; }
-.shop-total-hint { margin: 7px 0 0; font-size: 11.5px; line-height: 1.7; color: var(--ink-3); }
+.shop-total-grid { display: flex; align-items: stretch; }
+.shop-tcell { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-inline: 12px; }
+.shop-tcell:first-child { padding-inline-start: 0; border-inline-end: 1px solid var(--line); }
+.shop-tcell:last-child { padding-inline-end: 0; }
+.shop-tlabel { font-size: 11.5px; line-height: 1.6; color: var(--ink-2); }
+.shop-tval { font-family: var(--display); font-size: 22px; line-height: 1.25; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.shop-tval .cur { font-family: var(--text); font-size: 11px; color: var(--ink-2); margin-inline-start: 3px; }
+.shop-total-note { margin: 11px 0 0; font-size: 11.5px; line-height: 1.7; color: var(--ink-3); }

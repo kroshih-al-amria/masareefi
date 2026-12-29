@@ -1399,28 +1399,34 @@
   function shopPriceOf(k) { return Number(shop.price[k]) || 0; }
 
   function shopTotals() {
-    var total = 0, priced = 0, pricedUnticked = 0;
+    var all = 0, ticked = 0, priced = 0;
     shopGroupsAll().forEach(function (g) {
       g.items.forEach(function (n) {
         var k = shopKey(g.id, n);
         var p = shopPriceOf(k);
         if (p > 0) {
           priced++;
-          if (shopIsOn(k)) total += p; else pricedUnticked++;
+          all += p;
+          if (shopIsOn(k)) ticked += p;
         }
       });
     });
-    return { total: total, priced: priced, pricedUnticked: pricedUnticked };
+    return { all: all, ticked: ticked, priced: priced };
   }
 
   function shopTotalHtml() {
     var t = shopTotals();
-    if (!t.priced) return '<p class="shop-total-empty">مفيش أسعار لسه. لو حبيتي اكتبي سعر جنب أي بند.</p>';
-    return '<div class="shop-total-row">' +
-        '<span class="shop-total-label">إجمالي اللي علّمتيّه</span>' +
-        '<span class="shop-total-val">' + fmt(t.total) + '<span class="cur">ج.م</span></span>' +
+    return '<div class="shop-total-grid">' +
+        '<div class="shop-tcell">' +
+          '<span class="shop-tlabel">إجمالي كل الأسعار المكتوبة</span>' +
+          '<span class="shop-tval">' + fmt(t.all) + '<span class="cur">ج.م</span></span>' +
+        '</div>' +
+        '<div class="shop-tcell">' +
+          '<span class="shop-tlabel">إجمالي اللي علّمتيّه</span>' +
+          '<span class="shop-tval">' + fmt(t.ticked) + '<span class="cur">ج.م</span></span>' +
+        '</div>' +
       '</div>' +
-      (t.pricedUnticked ? '<p class="shop-total-hint">فيه ' + t.pricedUnticked + ' بند بسعر لسه من غير علامة، مش داخل في الإجمالي.</p>' : '');
+      (t.priced ? '' : '<p class="shop-total-note">مفيش أسعار لسه. اكتبي سعر جنب أي بند لو حبيتي.</p>');
   }
 
   function paintShopTotals() {
