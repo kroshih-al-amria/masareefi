@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '16';
+  var APP_VERSION = '17';
 
   /* ================= الفئات ================= */
   var CATS = [
@@ -608,7 +608,7 @@
         icon +
         '<span class="row-main">' +
           '<span class="row-title">' + esc(title) + '</span>' +
-          '<span class="row-sub">' + esc(sub) + (e.billType ? '<span class="auto-chip">مسجل تلقائي</span>' : '') + '</span>' +
+          '<span class="row-sub">' + esc(sub) + (e.billType ? '<span class="auto-chip">اتسجل لوحده</span>' : '') + '</span>' +
         '</span>' +
         '<span class="row-amt ' + cls + '">' + sign + fmt(e.amt) + '<span class="cur">ج.م</span></span>' +
       '</button>';
@@ -662,7 +662,12 @@
     list.forEach(function (t) {
       var amt = Number(t.amount) || 0;
       total += amt;
-      if (commitIsPaid(t, month)) { paid++; paidAmt += amt; }
+      if (commitIsPaid(t, month)) {
+        paid++;
+        /* اللي اتدفع فعلًا هو اللي محسوب في المصروف */
+        var rec = billRec(t.id, month);
+        paidAmt += rec ? (Number(rec.amount) || 0) : amt;
+      }
     });
     return { count: list.length, paid: paid, rest: list.length - paid,
              total: total, paidAmt: paidAmt, restAmt: total - paidAmt };
@@ -855,23 +860,24 @@
       '<button class="section-link" type="button" data-act="add-commit">+ التزام</button></div>';
     html += '<div class="commit-card">' +
         '<div class="commit-top">' +
-          '<span class="commit-label">إجمالي الالتزامات كل شهر</span>' +
+          '<span class="commit-label">الالتزامات كل شهر</span>' +
           '<span class="commit-total">' + fmt(total) + '<span class="cur">ج.م</span></span>' +
         '</div>' +
         '<div class="commit-free">' +
-          '<span class="commit-free-label">الباقي الحر<span class="commit-free-note">بعد الالتزامات كلها</span></span>' +
+          '<span class="commit-free-label">اللي هيفضل بعد الالتزامات</span>' +
           '<span class="commit-free-val' + (free < 0 ? ' is-neg' : '') + '">' + (income > 0 ? fmt(free) : '—') + '<span class="cur">ج.م</span></span>' +
         '</div>' +
         (stats.count ? '<div class="commit-paid">' +
           '<span class="commit-paid-main">' + (stats.paid === stats.count
             ? 'كله اتدفع ✓ <b>' + fmt(stats.paidAmt) + '</b> ج.م'
-            : 'اتدفع <b>' + fmt(stats.paidAmt) + '</b> من ' + fmt(stats.total) + ' ج.م') + '</span>' +
+            : 'دفعتي <b>' + fmt(stats.paidAmt) + '</b> من ' + fmt(stats.total) + ' ج.م') + '</span>' +
           (stats.rest ? '<span class="commit-paid-rest">فاضل <b>' + fmt(stats.restAmt) + '</b> ج.م</span>' : '') +
-        '</div>' : '') +
+        '</div>' +
+        '<p class="commit-paid-note">اللي دفعتيّه محسوب في «المصروف» فوق، مرة واحدة بس.</p>' : '') +
         '<p class="commit-hint">' + (income > 0
-          ? 'من دخل شهري ' + fmt(income) + ' ج.م'
-          : 'حددي دخلك الشهري عشان نعرف الباقي') +
-          ' <button class="linkbtn" type="button" data-act="edit-income">' + (income > 0 ? 'تعديل' : 'اكتبيه') + '</button></p>' +
+          ? 'دخلك الشهري ' + fmt(income) + ' ج.م'
+          : 'اكتبي دخلك الشهري عشان نعرف هيتبقى كام') +
+          ' <button class="linkbtn" type="button" data-act="edit-income">' + (income > 0 ? 'تغييره' : 'اكتبيه') + '</button></p>' +
       '</div>' +
       '<div class="commits" id="commits">';
     var notDue = [];
@@ -919,6 +925,7 @@
           ' aria-label="اتدفع بمبلغ لـ' + esc(t.name) + '">بمبلغ</button>' +
       '</div>';
     });
+    html += '<p class="commit-help">لو علّمتي «تم الدفع» بالغلط، دوسي على نفس الزرار تاني وهتشيل العلامة.</p>';
     return html + '</div>';
   }
 
@@ -1025,7 +1032,7 @@
         '<div class="sheet-grip"></div>' +
         '<div class="sheet-head"><h2 class="sheet-title">الدخل الشهري</h2>' +
         '<button class="sheet-close" type="button" data-act="close-sheet">إغلاق</button></div>' +
-        '<p class="sync-line">المبلغ اللي بيدخل كل شهر، عشان نحسب الباقي الحر بعد الالتزامات.</p>' +
+        '<p class="sync-line">المبلغ اللي بيدخل كل شهر. بيتكرر لوحده، وتقدري تغيّريه من هنا في أي وقت.</p>' +
         '<div class="amount-box"><input id="incamt" type="text" inputmode="decimal" autocomplete="off" value="' + (Number(state.incomeBase) > 0 ? fmt(state.incomeBase) : '') + '" placeholder="0"><span class="amount-cur">ج.م</span></div>' +
         '<button class="btn btn-block" type="button" data-act="save-income">حفظ</button>' +
       '</div>';
@@ -1051,14 +1058,14 @@
     var earned = inc.total;
     var left = earned - spent;
     var sumhint;
-    if (inc.base > 0 && inc.extra > 0) {
-      sumhint = 'الدخل الشهري ' + fmt(inc.base) + ' ج.م + دخل تاني ' + fmt(inc.extra) + ' ج.م، ناقص اللي اتصرف';
-    } else if (inc.base > 0) {
-      sumhint = 'الدخل الشهري ' + fmt(inc.base) + ' ج.م ناقص اللي اتصرف في ' + AR_MONTHS[state.m];
+    if (inc.base > 0) {
+      sumhint = 'دخلك الشهري ' + fmt(inc.base) + ' ج.م' +
+        (inc.extra > 0 ? ' + ' + fmt(inc.extra) + ' ج.م زيادة' : '') +
+        '. كل ما تصرفي دوسي «+ مصروف».';
     } else if (inc.extra > 0) {
-      sumhint = 'الدخل اللي سجلتيه ناقص اللي اتصرف في ' + AR_MONTHS[state.m];
+      sumhint = 'ده الدخل اللي سجلتيه. لو عندك دخل ثابت كل شهر، اكتبيه مرة واحدة.';
     } else {
-      sumhint = 'حددي دخلك الشهري مرة واحدة، والتطبيق يحسب اللي فضل لوحده';
+      sumhint = 'اكتبي دخلك الشهري مرة واحدة، وبعدها كل ما تصرفي دوسي «+ مصروف».';
     }
     var onMe = openDebts('on');
     var forMe = openDebts('for');
@@ -1149,6 +1156,7 @@
       html += '<div class="rows">';
       recent.slice(0, 5).forEach(function (e) { html += rowFor(e); });
       html += '</div>';
+      html += '<p class="tap-hint">دوسي على أي سطر عشان تعدليه أو تمسحيه.</p>';
     }
 
     html += '<p class="note">مصاريفك محفوظة على تليفونك، وبتتزامن مع حسابك على النت<br>عشان متتوهش لو غيّرتي الفون. محدش تاني بيشوفها.</p>';
@@ -1205,7 +1213,8 @@
     if (kind === 'expense') {
       html += '<div class="field"><span class="field-label">الفئة</span>' + pickGrid(CATS, state.addCat, 'pick-cat') + '</div>';
     } else if (kind === 'income') {
-      html += '<div class="field"><span class="field-label">المصدر</span>' + pickGrid(SRCS, state.addSrc, 'pick-src') + '</div>';
+      html += '<div class="field"><span class="field-label">المصدر</span>' + pickGrid(SRCS, state.addSrc, 'pick-src') +
+        '<p class="hint">لو دخلك الشهري متسجل، «مرتب» بيحدّث الرقم ده — مش بيتحسب مرتين. أي مصدر تاني بيتضاف عليه.</p></div>';
     } else {
       html += '<div class="field"><span class="field-label">الدين لمين</span>' +
         '<div class="kseg kseg-2">' +
@@ -1280,6 +1289,16 @@
     });
     if (entry.kind === 'expense') entry.cat = state.addCat;
     if (entry.kind === 'income') entry.src = state.addSrc;
+    /* مرتب وانت مسجّلة دخلك الشهري: بنحدّث الرقم بدل ما نحسبه مرتين */
+    if (entry.kind === 'income' && (entry.src || 'salary') === 'salary' && Number(state.incomeBase) > 0) {
+      state.incomeBase = entry.amt;
+      save();
+      setTab('home');
+      renderHome();
+      toast('دخلك الشهري بقى ' + fmt(entry.amt) + ' ج.م');
+      syncSoon();
+      return;
+    }
     if (entry.kind === 'debt') { entry.dir = state.addDir; entry.status = 'open'; entry.party = v.party.trim().slice(0, 40); }
     db.push(entry);
     save();
@@ -1321,12 +1340,19 @@
         : 'كل حركة في الشهر، يوم بيوم. دوسي على أي سطر تعدّليه أو تمسحيه.') + '</p>' +
       logKinds() + monthNav();
 
+    if (kind === 'income' && Number(state.incomeBase) > 0) {
+      html += '<div class="incomeline"><span>دخلك الشهري</span><b>' + fmt(state.incomeBase) + ' ج.م</b>' +
+        '<button class="linkbtn" type="button" data-act="edit-income">تغييره</button></div>';
+    }
+
     if (!list.length) {
-      html += emptyBlock(
-        kind === 'debt' ? 'مفيش ديون مسجلة في ' + AR_MONTHS[state.m] : 'مفيش ' + (kind === 'income' ? 'دخل' : 'مصاريف') + ' في ' + AR_MONTHS[state.m],
-        'سجّلي من زرار «إضافة» اللي تحت، وارجعي هنا تلاقيه.',
-        true
-      );
+      html += (kind === 'income' && Number(state.incomeBase) > 0)
+        ? emptyBlock('مفيش دخل زيادة', 'دخلك الشهري متسجل فوق. لو جالك فلوس زيادة، سجليها من «+ دخل».', true)
+        : emptyBlock(
+            kind === 'debt' ? 'مفيش ديون مسجلة في ' + AR_MONTHS[state.m] : 'مفيش ' + (kind === 'income' ? 'دخل' : 'مصاريف') + ' في ' + AR_MONTHS[state.m],
+            'سجّلي من زرار «+ مصروف» أو «+ دخل» فوق، وارجعي هنا تلاقيه.',
+            true
+          );
       root.innerHTML = '<div class="screen">' + html + '</div>';
       return;
     }
@@ -1362,7 +1388,9 @@
     });
 
     html += '<p class="note">' + list.length + (kind === 'income' ? ' دخل' : ' مصروف') + ' في ' + AR_MONTHS[state.m] +
-      ' · الإجمالي ' + fmt(sumOf(list)) + ' ج.م</p>';
+      ' · ' + (kind === 'income'
+        ? 'دخلك الشهر ده ' + fmt(incomeFor(state.y, state.m).total)
+        : 'الإجمالي ' + fmt(sumOf(list))) + ' ج.م</p>';
     root.innerHTML = '<div class="screen">' + html + '</div>';
   }
 
@@ -1876,17 +1904,17 @@
   }
 
   function syncStatusText() {
-    if (cloud.status === 'syncing') return 'بيتزامن دلوقتي…';
-    if (cloud.status === 'offline') return 'مفيش نت دلوقتي. المصاريف محفوظة على التليفون وهتتزامن أول ما النت يرجع.';
-    if (cloud.status === 'error') return 'المزامنة مش شغالة دلوقتي. المصاريف محفوظة على التليفون.';
+    if (cloud.status === 'syncing') return 'بيتحفظ على النت دلوقتي…';
+    if (cloud.status === 'offline') return 'مفيش نت دلوقتي. كل حاجة محفوظة على تليفونك، وهتتحفظ على النت أول ما النت يرجع.';
+    if (cloud.status === 'error') return 'الحفظ على النت مش شغال دلوقتي. كل حاجة محفوظة على تليفونك.';
     if (cloud.lastAt) {
       var d = new Date(cloud.lastAt);
       var h = d.getHours();
       var suffix = h < 12 ? 'الصبح' : (h < 17 ? 'بعد الضهر' : 'بالليل');
       var h12 = h % 12; if (h12 === 0) h12 = 12;
-      return 'آخر مزامنة: ' + d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + ' الساعة ' + h12 + ':' + pad2(d.getMinutes()) + ' ' + suffix;
+      return 'آخر حفظ على النت: ' + d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + ' الساعة ' + h12 + ':' + pad2(d.getMinutes()) + ' ' + suffix;
     }
-    return 'لسه ما اتزامنتش.';
+    return 'لسه ما اتحفظش على النت.';
   }
 
   function syncNow() {
@@ -1937,11 +1965,11 @@
     sheetEl.innerHTML = '<div class="sheet-back" data-act="close-sheet"></div>' +
       '<div class="sheet" role="dialog" aria-modal="true">' +
         '<div class="sheet-grip"></div>' +
-        '<div class="sheet-head"><h2 class="sheet-title">الحفظ والمزامنة</h2>' +
+        '<div class="sheet-head"><h2 class="sheet-title">الحفظ والنسخة الاحتياطية</h2>' +
         '<button class="sheet-close" type="button" data-act="close-sheet">إغلاق</button></div>' +
 
         '<p class="sync-line" id="sync-line">' + syncStatusText() + '</p>' +
-        '<button class="btn btn-block" type="button" data-act="sync-now">زامني دلوقتي</button>' +
+        '<button class="btn btn-block" type="button" data-act="sync-now">احفظي على النت دلوقتي</button>' +
 
         '<div class="setblock">' +
           '<p class="setblock-title">مصروفي الشهري</p>' +

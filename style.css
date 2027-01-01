@@ -748,3 +748,32 @@ button, input, select, textarea { font-family: inherit; }
 .shop-tval { font-family: var(--display); font-size: 22px; line-height: 1.25; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .shop-tval .cur { font-family: var(--text); font-size: 11px; color: var(--ink-2); margin-inline-start: 3px; }
 .shop-total-note { margin: 11px 0 0; font-size: 11.5px; line-height: 1.7; color: var(--ink-3); }
+
+/* ---------- أوضح وأسهل في الدوس ---------- */
+.quickadd-btn {
+  padding: 17px 8px;
+  font-size: 17px;
+  border-radius: 18px;
+  min-height: 58px;
+}
+.quickadd-btn .qa-plus { font-size: 21px; }
+.row { padding: 14px 14px; min-height: 58px; }
+.row-title { font-size: 15px; }
+.row-sub { font-size: 12px; }
+.row-amt { font-size: 15.5px; }
+.commit-row { min-height: 60px; }
+.commit-main { padding: 13px 14px; }
+.commit-pay { min-width: 96px; padding: 0 12px; font-size: 14px; }
+.commit-pay-mark { font-size: 15px; }
+.commit-payamt { min-width: 74px; padding: 0 10px; font-size: 13px; }
+.linkbtn { font-size: 13px; padding: 0 4px; }
+.btn { padding: 14px 22px; font-size: 16px; }
+.commit-paid-note { margin: 6px 0 0; font-size: 12px; color: var(--ink-3); line-height: 1.6; }
+.commit-help { margin: 10px 2px 0; font-size: 12px; color: var(--ink-3); line-height: 1.6; }
+.tap-hint { margin: 8px 2px 0; font-size: 12px; color: var(--ink-3); text-align: center; }
+.incomeline {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--card); margin: 0 0 12px; font-size: 14px; color: var(--ink-2);
+}
+.incomeline b { font-family: var(--display); font-size: 18px; color: #4f6b48; font-variant-numeric: tabular-nums; }
