@@ -1,4 +1,4 @@
-var CACHE = 'masareefi-v19';
+var CACHE = 'masareefi-v20';
 var SHELL = [
   './',
   'index.html',

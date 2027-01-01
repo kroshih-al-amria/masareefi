@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '15';
+  var APP_VERSION = '16';
 
   /* ================= الفئات ================= */
   var CATS = [
@@ -433,6 +433,18 @@
       });
   }
   function sumOf(list) { return list.reduce(function (s, e) { return s + (Number(e.amt) || 0); }, 0); }
+  /* الدخل في الشهر = الدخل الشهري اللي اتكتب مرة واحدة + أي دخل تاني اتسجل.
+     المرتب المسجل بنفسه مايتحسبش مرتين وهو الدخل الشهري موجود. */
+  function incomeFor(y, m) {
+    var base = Number(state.incomeBase) || 0;
+    var extra = 0;
+    db.forEach(function (e) {
+      if (kindOf(e) !== 'income' || !inMonth(e, y, m)) return;
+      if (base > 0 && (e.src || 'salary') === 'salary') return;
+      extra += Number(e.amt) || 0;
+    });
+    return { base: base, extra: extra, total: base + extra };
+  }
   function debts() { return db.filter(function (e) { return kindOf(e) === 'debt'; }); }
   function ymOf(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
   function viewedYm() { return state.y + '-' + pad2(state.m + 1); }
@@ -1034,10 +1046,20 @@
   /* ================= شاشة الشهر ================= */
   function renderHome() {
     var exps = monthList('expense');
-    var incs = monthList('income');
+    var inc = incomeFor(state.y, state.m);
     var spent = sumOf(exps);
-    var earned = sumOf(incs);
+    var earned = inc.total;
     var left = earned - spent;
+    var sumhint;
+    if (inc.base > 0 && inc.extra > 0) {
+      sumhint = 'الدخل الشهري ' + fmt(inc.base) + ' ج.م + دخل تاني ' + fmt(inc.extra) + ' ج.م، ناقص اللي اتصرف';
+    } else if (inc.base > 0) {
+      sumhint = 'الدخل الشهري ' + fmt(inc.base) + ' ج.م ناقص اللي اتصرف في ' + AR_MONTHS[state.m];
+    } else if (inc.extra > 0) {
+      sumhint = 'الدخل اللي سجلتيه ناقص اللي اتصرف في ' + AR_MONTHS[state.m];
+    } else {
+      sumhint = 'حددي دخلك الشهري مرة واحدة، والتطبيق يحسب اللي فضل لوحده';
+    }
     var onMe = openDebts('on');
     var forMe = openDebts('for');
 
@@ -1054,7 +1076,7 @@
         '<div class="sumcell"><span class="sumlabel">المصروف</span><span class="sumval is-spent">' + fmt(spent) + '</span></div>' +
         '<div class="sumcell"><span class="sumlabel">اللي فضل</span><span class="sumval ' + (left < 0 ? 'is-neg' : 'is-left') + '">' + (earned ? fmt(left) : '—') + '</span></div>' +
       '</div>' +
-      '<p class="sumhint">' + (earned ? 'الدخل ناقص المصروف في ' + AR_MONTHS[state.m] : 'سجّلي الدخل عشان تعرفي فضل معاكي كام') + '</p>' +
+      '<p class="sumhint">' + sumhint + ' <button class="linkbtn" type="button" data-act="edit-income">' + (inc.base > 0 ? 'تعديل' : 'اكتبيه') + '</button></p>' +
     '</div>' +
     '<div class="quickadd">' +
       '<button class="quickadd-btn is-spend" type="button" data-act="goto-add-kind" data-kind="expense"><span class="qa-plus">+</span> مصروف</button>' +
