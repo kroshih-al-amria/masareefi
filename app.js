@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '17';
+  var APP_VERSION = '19';
 
   /* ================= الفئات ================= */
   var CATS = [
@@ -132,7 +132,9 @@
       var base = null;
       matches.forEach(function (t) { if (t.id === d.id) base = t; });
       if (!base) base = matches[0];
-      var amt = Number(base.amount) || 0;
+      /* لو نفس البند متكرر، بناخد أكبر مبلغ مكتوب مش الصفر */
+      var amt = 0;
+      matches.forEach(function (t) { var a = Number(t.amount) || 0; if (a > amt) amt = a; });
       var row = { id: d.id, name: d.name, amount: amt > 0 ? amt : (Number(d.amount) || 0), every: 1 };
       if (base.start) row.start = base.start;
       /* أي نسخة تانية بنفس الاسم بتتشال وبتتسجل إنها ممسوحة،
@@ -426,7 +428,12 @@
   function inMonth(e, y, m) { return String(e.date || '').slice(0, 7) === y + '-' + pad2(m + 1); }
   function kindOf(e) { return e.kind === 'income' || e.kind === 'debt' ? e.kind : 'expense'; }
   function monthList(kind) {
-    return db.filter(function (e) { return kindOf(e) === kind && inMonth(e, state.y, state.m); })
+    return db.filter(function (e) {
+      if (kindOf(e) !== kind || !inMonth(e, state.y, state.m)) return false;
+      /* مصروف الالتزام مش من مصاريفها، حسابه في الالتزامات */
+      if (kind === 'expense' && e.billType) return false;
+      return true;
+    })
       .sort(function (a, b) {
         if (a.date === b.date) return (b.ts || 0) - (a.ts || 0);
         return a.date < b.date ? 1 : -1;
@@ -873,7 +880,7 @@
             : 'دفعتي <b>' + fmt(stats.paidAmt) + '</b> من ' + fmt(stats.total) + ' ج.م') + '</span>' +
           (stats.rest ? '<span class="commit-paid-rest">فاضل <b>' + fmt(stats.restAmt) + '</b> ج.م</span>' : '') +
         '</div>' +
-        '<p class="commit-paid-note">اللي دفعتيّه محسوب في «المصروف» فوق، مرة واحدة بس.</p>' : '') +
+        '<p class="commit-paid-note">اللي دفعتيّه هنا مش محسوب في «المصروف» فوق. حسابه في الالتزامات بس.</p>' : '') +
         '<p class="commit-hint">' + (income > 0
           ? 'دخلك الشهري ' + fmt(income) + ' ج.م'
           : 'اكتبي دخلك الشهري عشان نعرف هيتبقى كام') +
@@ -1057,16 +1064,9 @@
     var spent = sumOf(exps);
     var earned = inc.total;
     var left = earned - spent;
-    var sumhint;
-    if (inc.base > 0) {
-      sumhint = 'دخلك الشهري ' + fmt(inc.base) + ' ج.م' +
-        (inc.extra > 0 ? ' + ' + fmt(inc.extra) + ' ج.م زيادة' : '') +
-        '. كل ما تصرفي دوسي «+ مصروف».';
-    } else if (inc.extra > 0) {
-      sumhint = 'ده الدخل اللي سجلتيه. لو عندك دخل ثابت كل شهر، اكتبيه مرة واحدة.';
-    } else {
-      sumhint = 'اكتبي دخلك الشهري مرة واحدة، وبعدها كل ما تصرفي دوسي «+ مصروف».';
-    }
+    var sumhint = inc.base > 0
+      ? 'دخلك ناقص اللي صرفته بنفسك = اللي فضل. الالتزامات اللي بتدفعيها ليها حساب لوحدها تحت.'
+      : 'اكتبي دخلك الشهري مرة واحدة، وبعدها كل ما تصرفي دوسي «+ مصروف».';
     var onMe = openDebts('on');
     var forMe = openDebts('for');
 
@@ -1145,7 +1145,7 @@
       html += '</div>';
     }
 
-    var recent = db.filter(function (e) { return inMonth(e, state.y, state.m); })
+    var recent = db.filter(function (e) { return inMonth(e, state.y, state.m) && !e.billType; })
       .sort(function (a, b) { if (a.date === b.date) return (b.ts || 0) - (a.ts || 0); return a.date < b.date ? 1 : -1; });
 
     if (!recent.length) {
@@ -1602,8 +1602,8 @@
         '<div class="sheet-grip"></div>' +
         '<div class="sheet-head"><h2 class="sheet-title">' + head + '</h2>' +
         '<button class="sheet-close" type="button" data-act="close-sheet">إلغاء</button></div>' +
-        (e.billType ? '<p class="sync-line auto-line">ده مصروف اتسجل لوحده من علامة «تم الدفع» في بند «' +
-          esc(billName(e.billType)) + '». لو مسحتيه هتتشال العلامة كمان.</p>' : '') +
+        (e.billType ? '<p class="sync-line auto-line">ده مش من مصاريفك اللي سجلتيها بنفسك. ده بند «' +
+          esc(billName(e.billType)) + '» اللي علّمتي عليه «تم الدفع»، وحسابه في الالتزامات. لو مسحتيه هتتشال العلامة كمان.</p>' : '') +
         '<div class="kseg kseg-3">' +
           KIND_DEFS.map(function (kd) {
             return '<button class="kseg-btn' + (k === kd.id ? ' is-on' : '') + '" type="button" data-act="sheet-kind" data-kind="' + kd.id + '">' + kd.name + '</button>';
