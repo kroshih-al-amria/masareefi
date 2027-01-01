@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '19';
+  var APP_VERSION = '20';
 
   /* ================= الفئات ================= */
   var CATS = [
@@ -190,6 +190,19 @@
   }
   /* مصروف اتسجل أوتوماتيك: بيتشال بس لو العلامة موجودة ومش متعلّمة.
      لو العلامة مش موجودة خالص، منلمسش المصروف (ممكن تكون لسه ما وصلتش من المزامنة). */
+  /* مصاريف الالتزام القديمة اللي كانت بتتسجل لوحدها: بنشيلها،
+     لأن حساب الالتزامات بقى في الالتزامات بس. */
+  function dropAutoExpenses() {
+    var changed = false, keep = [];
+    db.forEach(function (e) {
+      if (!e || !e.billType) { keep.push(e); return; }
+      state.deleted[e.id] = Date.now();
+      changed = true;
+    });
+    if (changed) db = keep;
+    return changed;
+  }
+
   function syncAutoExpenses() {
     var changed = false, keep = [];
     db.forEach(function (e) {
@@ -292,9 +305,8 @@
     var z = ensureLandline();
     z = cleanOldBillExpenses() || z;
     var a = dropLegacyBills();
-    var b = syncAutoExpenses();
-    var c = reconcileCommitExpenses();
-    return z || a || b || c;
+    var b = dropAutoExpenses();
+    return z || a || b;
   }
 
   var AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -793,14 +805,12 @@
       state.bills.push({ id: 'b' + ts.toString(36) + Math.random().toString(36).slice(2, 5), ym: ym, type: t.id, paid: true, amount: amt, upd: ts });
     }
     if (!(Number(t.amount) > 0) && amt > 0) { t.amount = amt; }
-    var ex = addCommitExpense(t, ym, amt);
-    if (ex) { ex.amt = amt; ex.upd = Date.now(); }
     save();
     rerender();
-    toast(amt > 0 ? 'تمام، ' + t.name + ' اتدفع ' + fmt(amt) + ' ج.م واتسجل مصروف'
+    toast(amt > 0 ? 'تمام، ' + t.name + ' اتدفع ' + fmt(amt) + ' ج.م'
                   : 'تمام، ' + t.name + ' اتدفع');
     syncSoon();
-    return ex;
+    return null;
   }
 
   function toggleCommitPaid(id) {
