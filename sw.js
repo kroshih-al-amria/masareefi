@@ -1,4 +1,4 @@
-var CACHE = 'masareefi-v26';
+var CACHE = 'masareefi-v27';
 var SHELL = [
   './',
   'index.html',
@@ -38,7 +38,7 @@ self.addEventListener('fetch', function (event) {
 
   if (isAppFile(url, request)) {
     event.respondWith(
-      fetch(request).then(function (response) {
+      fetch(request, { cache: 'no-store' }).then(function (response) {
         if (response && response.ok) {
           var copy = response.clone();
           caches.open(CACHE).then(function (cache) { cache.put(request, copy); });

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '22';
+  var APP_VERSION = '23';
 
   /* ================= الفئات ================= */
   var CATS = [
@@ -2367,7 +2367,7 @@
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').then(function (reg) {
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
         if (reg && reg.update) reg.update();
       }).catch(function () {});
     });
