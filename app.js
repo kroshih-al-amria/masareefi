@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '20';
+  var APP_VERSION = '21';
 
   /* ================= الفئات ================= */
   var CATS = [
@@ -1842,6 +1842,7 @@
     db.forEach(function (e) { map[e.id] = e; });
     ((remote && remote.items) || []).forEach(function (r) {
       if (!r || !r.id || !(r.amt > 0) || !r.date) return;
+      if (state.deleted[r.id]) return;   /* اتمسح عندها: مايرجعش من النت */
       var l = map[r.id];
       if (!l) { map[r.id] = r; changed = true; }
       else if ((Number(r.upd) || 0) > (Number(l.upd) || 0)) { map[r.id] = r; changed = true; }
@@ -2066,6 +2067,7 @@
         db.forEach(function (e) { map[e.id] = e; });
         items.forEach(function (r) {
           if (!r || !r.id || !(r.amt > 0) || !r.date) return;
+          if (state.deleted[r.id]) return;   /* اتمسح عندها: مايرجعش */
           var l = map[r.id];
           if (!l || (Number(r.upd) || 0) >= (Number(l.upd) || 0)) { map[r.id] = r; added++; }
         });
